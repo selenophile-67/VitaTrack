@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User wellness profile, personalized goals, streaks, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "dob": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "age": { "type": "number" },
+        "sexProfile": { "type": "string", "enum": ["female", "male", "other"] },
+        "genderIdentity": { "type": "string", "maxLength": 60 },
+        "parentalConsentConfirmed": { "type": "boolean" },
+        "pregnancyStatus": { "type": "string", "enum": ["none", "pregnant", "postpartum"] },
+        "reproductiveHealthEnabled": { "type": "boolean" },
+        "reproductiveHealthConsentAt": { "type": "string", "maxLength": 40 },
+        "heightCm": { "type": "number" },
+        "currentWeightKg": { "type": "number" },
+        "targetWeightKg": { "type": "number" },
+        "fitnessLevel": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "activityLevel": { "type": "string", "enum": ["Sedentary", "Lightly Active", "Moderately Active", "Very Active"] },
+        "healthConditions": { "type": "array" },
+        "dietaryPreferences": { "type": "array" },
+        "primaryGoal": { "type": "string", "maxLength": 60 },
+        "dailyStepTarget": { "type": "number" },
+        "dailyWaterTargetMl": { "type": "number" },
+        "dailyYogaTargetMin": { "type": "number" },
+        "dailyActiveTargetMin": { "type": "number" },
+        "dailySleepTargetHours": { "type": "number" },
+        "dailyCalorieTarget": { "type": "number" },
+        "themeMode": { "type": "string", "enum": ["light", "dark"] },
+        "accentTheme": { "type": "string", "enum": ["emerald", "sky", "lavender"] },
+        "loginStreak": { "type": "number" },
+        "longestLoginStreak": { "type": "number" },
+        "habitStreak": { "type": "number" },
+        "longestHabitStreak": { "type": "number" },
+        "lastLoginDate": { "type": "string", "maxLength": 10 },
+        "lastHabitDate": { "type": "string", "maxLength": 10 },
+        "totalActiveDays": { "type": "number" },
+        "restDaysUsed": { "type": "number" },
+        "streakProtectionEnabled": { "type": "boolean" },
+        "notificationPrefs": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "fullName", "email", "dob", "age", "sexProfile",
+        "parentalConsentConfirmed", "pregnancyStatus", "reproductiveHealthEnabled",
+        "heightCm", "currentWeightKg", "fitnessLevel", "activityLevel",
+        "primaryGoal", "dailyStepTarget", "dailyWaterTargetMl",
+        "dailyYogaTargetMin", "dailyActiveTargetMin", "themeMode", "accentTheme",
+        "loginStreak", "longestLoginStreak", "habitStreak", "longestHabitStreak",
+        "lastLoginDate", "totalActiveDays", "restDaysUsed", "streakProtectionEnabled",
+        "notificationPrefs", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily aggregated steps, hydration, yoga, exercise, and goal completion state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "steps": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "caloriesBurned": { "type": "number" },
+        "activeMinutes": { "type": "number" },
+        "stepSource": { "type": "string", "enum": ["sensor", "manual", "health_sync"] },
+        "waterMl": { "type": "number" },
+        "otherBeveragesMl": { "type": "number" },
+        "yogaMinutes": { "type": "number" },
+        "exerciseMinutes": { "type": "number" },
+        "goalsCompleted": { "type": "array" },
+        "isRestDay": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "date", "steps", "distanceKm", "caloriesBurned", "activeMinutes",
+        "stepSource", "waterMl", "otherBeveragesMl", "yogaMinutes", "exerciseMinutes",
+        "goalsCompleted", "isRestDay", "createdAt", "updatedAt"
+      ]
+    },
+    "HydrationEntry": {
+      "title": "HydrationEntry",
+      "description": "Individual water or beverage intake log.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "beverageType": { "type": "string", "enum": ["water", "tea", "electrolytes", "juice", "other"] },
+        "amountMl": { "type": "number" },
+        "note": { "type": "string", "maxLength": 120 },
+        "loggedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "date", "beverageType", "amountMl", "loggedAt", "createdAt"]
+    },
+    "HealthMetric": {
+      "title": "HealthMetric",
+      "description": "Weight, body measurements, heart rate, pulse, and SpO2 entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "weightKg": { "type": "number" },
+        "waistCm": { "type": "number" },
+        "chestCm": { "type": "number" },
+        "hipsCm": { "type": "number" },
+        "armsCm": { "type": "number" },
+        "thighsCm": { "type": "number" },
+        "heartRateBpm": { "type": "number" },
+        "restingHrBpm": { "type": "number" },
+        "exerciseHrBpm": { "type": "number" },
+        "pulseRateBpm": { "type": "number" },
+        "spo2Percent": { "type": "number" },
+        "measurementSource": { "type": "string", "enum": ["manual", "smartwatch", "estimated"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "date", "measurementSource", "createdAt"]
+    },
+    "YogaSession": {
+      "title": "YogaSession",
+      "description": "Completed or recorded yoga pose session.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "poseId": { "type": "string", "maxLength": 64 },
+        "poseName": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "durationSec": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "date", "poseId", "poseName", "category", "durationSec", "completed", "createdAt"]
+    },
+    "MenstrualCycle": {
+      "title": "MenstrualCycle",
+      "description": "Privacy-protected menstrual cycle, symptoms, and optional fertility observations.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "maxLength": 10 },
+        "cycleLengthDays": { "type": "number" },
+        "periodDurationDays": { "type": "number" },
+        "flowIntensity": { "type": "string", "enum": ["light", "medium", "heavy"] },
+        "symptoms": { "type": "array" },
+        "mood": { "type": "string", "maxLength": 40 },
+        "crampLevel": { "type": "number" },
+        "energyLevel": { "type": "number" },
+        "cervicalMucus": { "type": "string", "maxLength": 40 },
+        "basalBodyTempC": { "type": "number" },
+        "ovulationTestResult": { "type": "string", "enum": ["none", "negative", "positive"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "startDate", "cycleLengthDays", "periodDurationDays",
+        "flowIntensity", "symptoms", "mood", "crampLevel", "energyLevel",
+        "ovulationTestResult", "createdAt", "updatedAt"
+      ]
+    },
+    "AchievementRecord": {
+      "title": "AchievementRecord",
+      "description": "Unlocked user achievement badge record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "badgeId": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 40 },
+        "rarity": { "type": "string", "enum": ["Common", "Rare", "Epic", "Legendary"] },
+        "unlockedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "badgeId", "name", "category", "rarity", "unlockedAt", "createdAt"]
+    },
+    "CustomGoal": {
+      "title": "CustomGoal",
+      "description": "User-defined custom daily wellness goal.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 40 },
+        "targetValue": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "category", "targetValue", "unit", "createdAt"]
+    },
+    "SleepLog": {
+      "title": "SleepLog",
+      "description": "Daily sleep duration, sleep quality, deep/light stages, and bedtime consistency log.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "bedtime": { "type": "string", "maxLength": 10 },
+        "wakeTime": { "type": "string", "maxLength": 10 },
+        "totalHours": { "type": "number" },
+        "deepSleepHours": { "type": "number" },
+        "lightSleepHours": { "type": "number" },
+        "qualityRating": { "type": "number" },
+        "source": { "type": "string", "enum": ["manual", "wearable"] },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "date", "bedtime", "wakeTime", "totalHours", "deepSleepHours", "lightSleepHours", "qualityRating", "source", "createdAt"]
+    },
+    "NutritionLog": {
+      "title": "NutritionLog",
+      "description": "Daily food, calorie, protein, carbohydrate, and fat consumption entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "mealType": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
+        "foodName": { "type": "string", "maxLength": 120 },
+        "calories": { "type": "number" },
+        "proteinG": { "type": "number" },
+        "carbsG": { "type": "number" },
+        "fatsG": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "date", "mealType", "foodName", "calories", "proteinG", "carbsG", "fatsG", "createdAt"]
+    },
+    "ChallengeGroup": {
+      "title": "ChallengeGroup",
+      "description": "Weekly friends and community fitness challenge group.",
+      "type": "object",
+      "properties": {
+        "challengeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 240 },
+        "metricType": { "type": "string", "enum": ["steps", "activeMinutes", "yogaMinutes", "waterMl"] },
+        "targetValue": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "visibility": { "type": "string", "enum": ["public", "group"] },
+        "joinCode": { "type": "string", "maxLength": 16 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "creatorName": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengeId", "title", "description", "metricType", "targetValue", "startDate", "endDate", "visibility", "joinCode", "createdBy", "creatorName", "createdAt"]
+    },
+    "ChallengeMember": {
+      "title": "ChallengeMember",
+      "description": "Participant progress and motivation note inside a fitness challenge.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "challengeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 60 },
+        "currentValue": { "type": "number" },
+        "cheerCount": { "type": "number" },
+        "statusNote": { "type": "string", "maxLength": 120 },
+        "isPublicMember": { "type": "boolean" },
+        "joinedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "challengeId", "displayName", "currentValue", "cheerCount", "isPublicMember", "joinedAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user wellness profile and settings."
+    },
+    "/users/{userId}/dailyLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Daily activity, hydration, and goal completion logs."
+    },
+    "/users/{userId}/hydrationEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/HydrationEntry" },
+      "description": "Individual hydration logs for daily breakdown."
+    },
+    "/users/{userId}/healthMetrics/{metricId}": {
+      "schema": { "$ref": "#/entities/HealthMetric" },
+      "description": "Weight, body measurements, heart rate, pulse, and SpO2 readings."
+    },
+    "/users/{userId}/yogaSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/YogaSession" },
+      "description": "Completed yoga sessions."
+    },
+    "/users/{userId}/menstrualCycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/MenstrualCycle" },
+      "description": "Opt-in privacy-protected menstrual and ovulation cycle logs."
+    },
+    "/users/{userId}/achievements/{badgeId}": {
+      "schema": { "$ref": "#/entities/AchievementRecord" },
+      "description": "Unlocked user achievement badges."
+    },
+    "/users/{userId}/customGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/CustomGoal" },
+      "description": "Custom daily habit goals created by the user."
+    },
+    "/users/{userId}/sleepLogs/{sleepId}": {
+      "schema": { "$ref": "#/entities/SleepLog" },
+      "description": "Sleep duration, quality, and consistency logs."
+    },
+    "/users/{userId}/nutritionLogs/{mealId}": {
+      "schema": { "$ref": "#/entities/NutritionLog" },
+      "description": "Daily food, calorie, and macronutrient logs."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeGroup" },
+      "description": "Weekly friends and community fitness challenge groups."
+    },
+    "/challenges/{challengeId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ChallengeMember" },
+      "description": "Challenge participant progress and peer cheers."
+    }
+  }
+}

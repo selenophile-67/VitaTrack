@@ -1,0 +1,395 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(s) {
+      return s is string && s.size() == 10 && s.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringList(list, maxLen) {
+      return list is list && list.size() <= maxLen && (list.size() == 0 || (list[0] is string && list[0].size() <= 80));
+    }
+
+    function hasUserProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidNotificationPrefs(prefs) {
+      return prefs is map
+        && prefs.keys().hasAll(['morning', 'water', 'yoga', 'exercise', 'weight', 'period', 'achievements', 'frequencyHours', 'morningTime'])
+        && prefs.keys().hasOnly(['morning', 'water', 'yoga', 'exercise', 'weight', 'period', 'achievements', 'frequencyHours', 'morningTime'])
+        && prefs.morning is bool
+        && prefs.water is bool
+        && prefs.yoga is bool
+        && prefs.exercise is bool
+        && prefs.weight is bool
+        && prefs.period is bool
+        && prefs.achievements is bool
+        && prefs.frequencyHours is number && prefs.frequencyHours >= 1 && prefs.frequencyHours <= 24
+        && prefs.morningTime is string && prefs.morningTime.size() <= 10;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'dob', 'age', 'sexProfile',
+          'parentalConsentConfirmed', 'pregnancyStatus', 'reproductiveHealthEnabled',
+          'heightCm', 'currentWeightKg', 'fitnessLevel', 'activityLevel',
+          'primaryGoal', 'dailyStepTarget', 'dailyWaterTargetMl',
+          'dailyYogaTargetMin', 'dailyActiveTargetMin', 'themeMode', 'accentTheme',
+          'loginStreak', 'longestLoginStreak', 'habitStreak', 'longestHabitStreak',
+          'lastLoginDate', 'totalActiveDays', 'restDaysUsed', 'streakProtectionEnabled',
+          'notificationPrefs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'dob', 'age', 'sexProfile', 'genderIdentity',
+          'parentalConsentConfirmed', 'pregnancyStatus', 'reproductiveHealthEnabled', 'reproductiveHealthConsentAt',
+          'heightCm', 'currentWeightKg', 'targetWeightKg', 'fitnessLevel', 'activityLevel',
+          'healthConditions', 'dietaryPreferences', 'primaryGoal',
+          'dailyStepTarget', 'dailyWaterTargetMl', 'dailyYogaTargetMin', 'dailyActiveTargetMin',
+          'themeMode', 'accentTheme',
+          'loginStreak', 'longestLoginStreak', 'habitStreak', 'longestHabitStreak',
+          'lastLoginDate', 'lastHabitDate', 'totalActiveDays', 'restDaysUsed', 'streakProtectionEnabled',
+          'notificationPrefs', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isValidDateStr(data.dob)
+        && data.age is number && data.age >= 5 && data.age <= 120
+        && data.sexProfile in ['female', 'male', 'other']
+        && (!('genderIdentity' in data) || (data.genderIdentity is string && data.genderIdentity.size() <= 60))
+        && data.parentalConsentConfirmed is bool
+        && data.pregnancyStatus in ['none', 'pregnant', 'postpartum']
+        && data.reproductiveHealthEnabled is bool
+        && (!('reproductiveHealthConsentAt' in data) || (data.reproductiveHealthConsentAt is string && data.reproductiveHealthConsentAt.size() <= 40))
+        && data.heightCm is number && data.heightCm >= 50 && data.heightCm <= 260
+        && data.currentWeightKg is number && data.currentWeightKg >= 15 && data.currentWeightKg <= 400
+        && (!('targetWeightKg' in data) || (data.targetWeightKg is number && data.targetWeightKg >= 15 && data.targetWeightKg <= 400))
+        && data.fitnessLevel in ['Beginner', 'Intermediate', 'Advanced']
+        && data.activityLevel in ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active']
+        && (!('healthConditions' in data) || isStringList(data.healthConditions, 15))
+        && (!('dietaryPreferences' in data) || isStringList(data.dietaryPreferences, 10))
+        && data.primaryGoal is string && data.primaryGoal.size() >= 1 && data.primaryGoal.size() <= 60
+        && data.dailyStepTarget is number && data.dailyStepTarget >= 500 && data.dailyStepTarget <= 50000
+        && data.dailyWaterTargetMl is number && data.dailyWaterTargetMl >= 500 && data.dailyWaterTargetMl <= 6000
+        && data.dailyYogaTargetMin is number && data.dailyYogaTargetMin >= 5 && data.dailyYogaTargetMin <= 180
+        && data.dailyActiveTargetMin is number && data.dailyActiveTargetMin >= 10 && data.dailyActiveTargetMin <= 300
+        && data.themeMode in ['light', 'dark']
+        && data.accentTheme in ['emerald', 'sky', 'lavender']
+        && data.loginStreak is number && data.loginStreak >= 0 && data.loginStreak <= 10000
+        && data.longestLoginStreak is number && data.longestLoginStreak >= 0 && data.longestLoginStreak <= 10000
+        && data.habitStreak is number && data.habitStreak >= 0 && data.habitStreak <= 10000
+        && data.longestHabitStreak is number && data.longestHabitStreak >= 0 && data.longestHabitStreak <= 10000
+        && isValidDateStr(data.lastLoginDate)
+        && (!('lastHabitDate' in data) || (data.lastHabitDate is string && data.lastHabitDate.size() <= 10))
+        && data.totalActiveDays is number && data.totalActiveDays >= 0 && data.totalActiveDays <= 50000
+        && data.restDaysUsed is number && data.restDaysUsed >= 0 && data.restDaysUsed <= 1000
+        && data.streakProtectionEnabled is bool
+        && isValidNotificationPrefs(data.notificationPrefs)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, dateId) {
+      return data.keys().hasAll([
+          'uid', 'date', 'steps', 'distanceKm', 'caloriesBurned', 'activeMinutes',
+          'stepSource', 'waterMl', 'otherBeveragesMl', 'yogaMinutes', 'exerciseMinutes',
+          'goalsCompleted', 'isRestDay', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'date', 'steps', 'distanceKm', 'caloriesBurned', 'activeMinutes',
+          'stepSource', 'waterMl', 'otherBeveragesMl', 'yogaMinutes', 'exerciseMinutes',
+          'goalsCompleted', 'isRestDay', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && isValidDateStr(data.date) && data.date == dateId
+        && data.steps is number && data.steps >= 0 && data.steps <= 150000
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 200
+        && data.caloriesBurned is number && data.caloriesBurned >= 0 && data.caloriesBurned <= 15000
+        && data.activeMinutes is number && data.activeMinutes >= 0 && data.activeMinutes <= 1440
+        && data.stepSource in ['sensor', 'manual', 'health_sync']
+        && data.waterMl is number && data.waterMl >= 0 && data.waterMl <= 15000
+        && data.otherBeveragesMl is number && data.otherBeveragesMl >= 0 && data.otherBeveragesMl <= 15000
+        && data.yogaMinutes is number && data.yogaMinutes >= 0 && data.yogaMinutes <= 600
+        && data.exerciseMinutes is number && data.exerciseMinutes >= 0 && data.exerciseMinutes <= 600
+        && isStringList(data.goalsCompleted, 12)
+        && data.isRestDay is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHydrationEntry(data, userId) {
+      return data.keys().hasAll(['uid', 'date', 'beverageType', 'amountMl', 'loggedAt', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'date', 'beverageType', 'amountMl', 'note', 'loggedAt', 'createdAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && isValidDateStr(data.date)
+        && data.beverageType in ['water', 'tea', 'electrolytes', 'juice', 'other']
+        && data.amountMl is number && data.amountMl >= 10 && data.amountMl <= 5000
+        && (!('note' in data) || (data.note is string && data.note.size() <= 120))
+        && data.loggedAt is string && data.loggedAt.size() >= 4 && data.loggedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHealthMetric(data, userId) {
+      return data.keys().hasAll(['uid', 'date', 'measurementSource', 'createdAt'])
+        && data.keys().hasOnly([
+          'uid', 'date', 'weightKg', 'waistCm', 'chestCm', 'hipsCm', 'armsCm', 'thighsCm',
+          'heartRateBpm', 'restingHrBpm', 'exerciseHrBpm', 'pulseRateBpm', 'spo2Percent',
+          'measurementSource', 'notes', 'createdAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && isValidDateStr(data.date)
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 15 && data.weightKg <= 400))
+        && (!('waistCm' in data) || (data.waistCm is number && data.waistCm >= 30 && data.waistCm <= 250))
+        && (!('chestCm' in data) || (data.chestCm is number && data.chestCm >= 30 && data.chestCm <= 250))
+        && (!('hipsCm' in data) || (data.hipsCm is number && data.hipsCm >= 30 && data.hipsCm <= 250))
+        && (!('armsCm' in data) || (data.armsCm is number && data.armsCm >= 10 && data.armsCm <= 100))
+        && (!('thighsCm' in data) || (data.thighsCm is number && data.thighsCm >= 15 && data.thighsCm <= 150))
+        && (!('heartRateBpm' in data) || (data.heartRateBpm is number && data.heartRateBpm >= 25 && data.heartRateBpm <= 250))
+        && (!('restingHrBpm' in data) || (data.restingHrBpm is number && data.restingHrBpm >= 25 && data.restingHrBpm <= 180))
+        && (!('exerciseHrBpm' in data) || (data.exerciseHrBpm is number && data.exerciseHrBpm >= 40 && data.exerciseHrBpm <= 250))
+        && (!('pulseRateBpm' in data) || (data.pulseRateBpm is number && data.pulseRateBpm >= 25 && data.pulseRateBpm <= 250))
+        && (!('spo2Percent' in data) || (data.spo2Percent is number && data.spo2Percent >= 50 && data.spo2Percent <= 100))
+        && data.measurementSource in ['manual', 'smartwatch', 'estimated']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidYogaSession(data, userId) {
+      return data.keys().hasAll(['uid', 'date', 'poseId', 'poseName', 'category', 'durationSec', 'completed', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'date', 'poseId', 'poseName', 'category', 'durationSec', 'completed', 'createdAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && isValidDateStr(data.date)
+        && data.poseId is string && data.poseId.size() >= 1 && data.poseId.size() <= 64
+        && data.poseName is string && data.poseName.size() >= 1 && data.poseName.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.durationSec is number && data.durationSec >= 5 && data.durationSec <= 7200
+        && data.completed is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMenstrualCycle(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'startDate', 'cycleLengthDays', 'periodDurationDays',
+          'flowIntensity', 'symptoms', 'mood', 'crampLevel', 'energyLevel',
+          'ovulationTestResult', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'startDate', 'endDate', 'cycleLengthDays', 'periodDurationDays',
+          'flowIntensity', 'symptoms', 'mood', 'crampLevel', 'energyLevel',
+          'cervicalMucus', 'basalBodyTempC', 'ovulationTestResult', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && isValidDateStr(data.startDate)
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 10))
+        && data.cycleLengthDays is number && data.cycleLengthDays >= 15 && data.cycleLengthDays <= 60
+        && data.periodDurationDays is number && data.periodDurationDays >= 1 && data.periodDurationDays <= 15
+        && data.flowIntensity in ['light', 'medium', 'heavy']
+        && isStringList(data.symptoms, 15)
+        && data.mood is string && data.mood.size() >= 1 && data.mood.size() <= 40
+        && data.crampLevel is number && data.crampLevel >= 0 && data.crampLevel <= 10
+        && data.energyLevel is number && data.energyLevel >= 1 && data.energyLevel <= 5
+        && (!('cervicalMucus' in data) || (data.cervicalMucus is string && data.cervicalMucus.size() <= 40))
+        && (!('basalBodyTempC' in data) || (data.basalBodyTempC is number && data.basalBodyTempC >= 34 && data.basalBodyTempC <= 41))
+        && data.ovulationTestResult in ['none', 'negative', 'positive']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAchievement(data, userId, badgeId) {
+      return data.keys().hasAll(['uid', 'badgeId', 'name', 'category', 'rarity', 'unlockedAt', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'badgeId', 'name', 'category', 'rarity', 'unlockedAt', 'createdAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && data.badgeId is string && data.badgeId == badgeId && data.badgeId.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.rarity in ['Common', 'Rare', 'Epic', 'Legendary']
+        && data.unlockedAt is string && data.unlockedAt.size() >= 4 && data.unlockedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomGoal(data, userId) {
+      return data.keys().hasAll(['uid', 'title', 'category', 'targetValue', 'unit', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'title', 'category', 'targetValue', 'unit', 'createdAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && data.uid.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.targetValue is number && data.targetValue >= 1 && data.targetValue <= 100000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'dob', 'age', 'sexProfile', 'genderIdentity', 'parentalConsentConfirmed',
+            'pregnancyStatus', 'reproductiveHealthEnabled', 'reproductiveHealthConsentAt',
+            'heightCm', 'currentWeightKg', 'targetWeightKg', 'fitnessLevel', 'activityLevel',
+            'healthConditions', 'dietaryPreferences', 'primaryGoal',
+            'dailyStepTarget', 'dailyWaterTargetMl', 'dailyYogaTargetMin', 'dailyActiveTargetMin',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'themeMode', 'accentTheme', 'notificationPrefs', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'loginStreak', 'longestLoginStreak', 'habitStreak', 'longestHabitStreak',
+            'lastLoginDate', 'lastHabitDate', 'totalActiveDays', 'restDaysUsed',
+            'streakProtectionEnabled', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentWeightKg', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /dailyLogs/{dateId} {
+        allow get: if isValidId(userId) && isValidId(dateId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(dateId)
+          && isOwner(userId)
+          && isValidDailyLog(incoming(), userId, dateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserProfile(userId);
+        allow update: if isValidId(userId) && isValidId(dateId)
+          && isOwner(userId)
+          && isValidDailyLog(incoming(), userId, dateId)
+          && incoming().uid == existing().uid
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'steps', 'distanceKm', 'caloriesBurned', 'activeMinutes', 'stepSource',
+            'waterMl', 'otherBeveragesMl', 'yogaMinutes', 'exerciseMinutes',
+            'goalsCompleted', 'isRestDay', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(dateId) && isOwner(userId);
+      }
+
+      match /hydrationEntries/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId)
+          && isOwner(userId)
+          && isValidHydrationEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /healthMetrics/{metricId} {
+        allow get: if isValidId(userId) && isValidId(metricId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(metricId)
+          && isOwner(userId)
+          && isValidHealthMetric(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+        allow delete: if isValidId(userId) && isValidId(metricId) && isOwner(userId);
+      }
+
+      match /yogaSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidYogaSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /menstrualCycles/{cycleId} {
+        allow get: if isValidId(userId) && isValidId(cycleId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(cycleId)
+          && isOwner(userId)
+          && isValidMenstrualCycle(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserProfile(userId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.reproductiveHealthEnabled == true;
+        allow update: if isValidId(userId) && isValidId(cycleId)
+          && isOwner(userId)
+          && isValidMenstrualCycle(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.reproductiveHealthEnabled == true
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'startDate', 'endDate', 'cycleLengthDays', 'periodDurationDays',
+            'flowIntensity', 'symptoms', 'mood', 'crampLevel', 'energyLevel',
+            'cervicalMucus', 'basalBodyTempC', 'ovulationTestResult', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(cycleId) && isOwner(userId);
+      }
+
+      match /achievements/{badgeId} {
+        allow get: if isValidId(userId) && isValidId(badgeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(badgeId)
+          && isOwner(userId)
+          && isValidAchievement(incoming(), userId, badgeId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+        allow delete: if isValidId(userId) && isValidId(badgeId) && isOwner(userId);
+      }
+
+      match /customGoals/{goalId} {
+        allow get: if isValidId(userId) && isValidId(goalId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(goalId)
+          && isOwner(userId)
+          && isValidCustomGoal(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+        allow delete: if isValidId(userId) && isValidId(goalId) && isOwner(userId);
+      }
+    }
+  }
+}
